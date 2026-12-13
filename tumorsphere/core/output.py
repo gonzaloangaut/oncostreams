@@ -2748,6 +2748,35 @@ class DatOutput_deformation_parameters(TumorsphereOutput):
 
         number_of_steps = tic_end - tic_start + 1
 
+        # Append diagnostics without changing the existing columns or their
+        # meaning. An incomplete legacy interval must not look like zero
+        # geometric opportunities.
+        complete = event_counts.get("proposal_counts_complete", False)
+        proposal_columns = (
+            "round_elongation_proposals",
+            "round_elongation_valid_proposals",
+            "elliptical_elongation_proposals",
+            "elliptical_elongation_valid_proposals",
+        )
+        histogram = event_counts.get(
+            "round_elongation_valid_count_histogram", []
+        )
+        extra = {
+            "contraction_requests": (
+                event_counts["contraction_events"]
+                + event_counts.get("contraction_overlap_rejections", 0)
+            ),
+            "proposal_counts_complete": int(complete),
+        }
+        for key in proposal_columns:
+            extra[key] = event_counts[key] if complete else "nan"
+        for k, count in enumerate(histogram):
+            extra[f"round_elongation_calls_valid_{k}"] = (
+                count if complete else "nan"
+            )
+        extra_header = ",".join(extra)
+        extra_values = ",".join(str(value) for value in extra.values())
+
         with open(
             filename,
             "w",
@@ -2764,7 +2793,8 @@ class DatOutput_deformation_parameters(TumorsphereOutput):
                 "contraction_to_round_events,"
                 "contraction_overlap_rejections,"
                 "max_contraction_proposed_overlap,"
-                "max_contraction_accepted_overlap\n"
+                "max_contraction_accepted_overlap,"
+                f"{extra_header}\n"
             )
 
             datfile.write(
@@ -2779,7 +2809,8 @@ class DatOutput_deformation_parameters(TumorsphereOutput):
                 f"{event_counts['contraction_to_round_events']},"
                 f"{event_counts.get('contraction_overlap_rejections', 0)},"
                 f"{event_counts.get('max_contraction_proposed_overlap', 0.0)},"
-                f"{event_counts.get('max_contraction_accepted_overlap', 0.0)}\n"
+                f"{event_counts.get('max_contraction_accepted_overlap', 0.0)},"
+                f"{extra_values}\n"
             )
 
 

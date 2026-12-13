@@ -195,6 +195,7 @@ def elongate_from_round_grouped(self, cell_index: int) -> bool:
     cell = self.cells[cell_index]
     n_attempts = self.cell_max_def_attempts
     if n_attempts <= 0:
+        self._record_elongation_proposals("round", 0, 0)
         return False
 
     old_position = self.cell_positions[cell_index].copy()
@@ -275,15 +276,20 @@ def elongate_from_round_grouped(self, cell_index: int) -> bool:
 
     best_score = np.inf
     best_proposals = []
+    n_valid = 0
     for a in range(n_attempts):
         score = float(scores[a])
         if score <= self.overlap_threshold_ratio:
+            n_valid += 1
             if score < best_score:
                 best_score = score
                 best_proposals = [(phis[a], positions[a])]
             elif score == best_score:
                 best_proposals.append((phis[a], positions[a]))
 
+    # Rejected scores may be truncated by early exit; their validity
+    # classification is nevertheless exact. Do not re-evaluate them.
+    self._record_elongation_proposals("round", n_attempts, n_valid)
     if not best_proposals:
         return False
 

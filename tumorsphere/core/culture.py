@@ -1082,6 +1082,45 @@ class Culture:
             "max_contraction_proposed_overlap": 0.0,
             "max_contraction_accepted_overlap": 0.0,
         }
+        self._ensure_deformation_proposal_counts()
+
+    def _ensure_deformation_proposal_counts(self) -> None:
+        """Initialize diagnostics, including for older pickled cultures.
+
+        Old checkpoints may contain an unfinished interval with calls
+        for which no proposal-level information was collected. Preserve
+        the original counters and mark that interval as incomplete.
+        """
+        counts = self.deformation_event_counts
+        if "proposal_counts_complete" in counts:
+            return
+        counts.update(
+            round_elongation_proposals=0,
+            round_elongation_valid_proposals=0,
+            round_elongation_valid_count_histogram=[0]
+            * (max(0, int(self.cell_max_def_attempts)) + 1),
+            elliptical_elongation_proposals=0,
+            elliptical_elongation_valid_proposals=0,
+            proposal_counts_complete=not (
+                counts.get("round_elongation_attempts", 0)
+                or counts.get("elliptical_elongation_attempts", 0)
+            ),
+        )
+
+    def _record_elongation_proposals(
+        self, phenotype: str, n_proposals: int, n_valid: int
+    ) -> None:
+        """Accumulate completed proposal evaluations without using the RNG."""
+        counts = self.deformation_event_counts
+        if "proposal_counts_complete" not in counts:
+            self._ensure_deformation_proposal_counts()
+        counts[f"{phenotype}_elongation_proposals"] += n_proposals
+        counts[f"{phenotype}_elongation_valid_proposals"] += n_valid
+        if phenotype == "round":
+            histogram = counts["round_elongation_valid_count_histogram"]
+            if n_proposals >= len(histogram):
+                histogram.extend([0] * (n_proposals + 1 - len(histogram)))
+            histogram[n_valid] += 1
 
     def _update_deformation_interval_max(
         self,
@@ -1117,6 +1156,7 @@ class Culture:
         n_attempts = self.cell_max_def_attempts
 
         if n_attempts <= 0:
+            self._record_elongation_proposals("round", 0, 0)
             return False
 
         # Save the original state
@@ -1139,6 +1179,7 @@ class Culture:
         candidate_neighbors_by_bucket = {}
         best_score = np.inf
         best_proposals = []
+        n_valid = 0
 
         # Apply the proposed shape once for all attempts
         cell.set_aspect_ratio(new_aspect_ratio)
@@ -1203,6 +1244,7 @@ class Culture:
 
                 # Only retain valid proposals with the best score
                 if score <= self.overlap_threshold_ratio:
+                    n_valid += 1
                     if score < best_score:
                         best_score = score
                         best_proposals = [(new_phi, new_position)]
@@ -1216,6 +1258,7 @@ class Culture:
             self.nematic_tensors[cell_index] = old_tensor
             cell.set_aspect_ratio(old_aspect_ratio)
 
+        self._record_elongation_proposals("round", n_attempts, n_valid)
         if not best_proposals:
             return False
 
@@ -1325,6 +1368,10 @@ class Culture:
         else:
             succesful_elongation = False
 
+        # Elliptical elongation tests one proposal at the existing angle.
+        self._record_elongation_proposals(
+            "elliptical", 1, int(succesful_elongation)
+        )
         return succesful_elongation
 
     def _calculate_max_normalized_overlap(
@@ -2236,6 +2283,7 @@ class Culture:
                 final_tic=num_times,
             )
 
+        self._ensure_deformation_proposal_counts()
         self.output.start_segment(self, start_tic)
 
         # we simulate for num_times time steps
