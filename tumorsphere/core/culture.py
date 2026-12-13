@@ -1121,12 +1121,20 @@ class Culture:
             if n_proposals >= len(histogram):
                 histogram.extend([0] * (n_proposals + 1 - len(histogram)))
             histogram[n_valid] += 1
+        context = getattr(self, "_individual_counts_context", None)
+        if context is not None:
+            sink, index = context
+            sink.record_proposals(index, phenotype, n_proposals, n_valid)
 
     def _record_individual_deformation(
         self, cell_index, kind, old_position, old_phi, old_ar,
         proposed_overlap, n_proposals=-1, n_valid=-1,
     ):
         """Observe an evaluated event only within an instrumented sweep."""
+        counts_context = getattr(self, "_individual_counts_context", None)
+        if counts_context is not None and kind.startswith("contraction_"):
+            sink, index = counts_context
+            sink.record_contraction(index, kind == "contraction_accepted")
         context = getattr(self, "_individual_deformation_context", None)
         if context is None:
             return
@@ -2331,7 +2339,9 @@ class Culture:
         self._ensure_deformation_proposal_counts()
         self.output.start_segment(self, start_tic)
         individual_output = self.output.individual_deformation_output()
+        counts_output = self.output.individual_deformation_counts_output()
         self._individual_deformation_context = None
+        self._individual_counts_context = None
 
         # we simulate for num_times time steps
         for i in range(start_tic + 1, num_times + 1):
@@ -2375,6 +2385,9 @@ class Culture:
                                 individual_output, i, rank
                             )
                         cell = self.cells[index]
+                        if counts_output is not None:
+                            self._individual_counts_context = (counts_output, index)
+                            counts_output.record_visit(index, cell.is_round)
 
                         if cell.is_round:
                             # Round cells only try to elongate while elongation is active
@@ -2434,6 +2447,7 @@ class Culture:
                                     ] += 1
 
                     self._individual_deformation_context = None
+                    self._individual_counts_context = None
 
                     # Adaptive elongation sleeping is an optional optimization.
                     # With the default ``elongation_sleep_steps == 0`` this
