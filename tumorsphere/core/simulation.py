@@ -774,6 +774,10 @@ class Simulation:
         number_of_processes: int = None,
         checkpoint_period: float = 10.0,
         output_dir: str = ".",
+        *,
+        binary_pos_ar: bool = False,
+        save_step_binary_pos_ar: int = 10,
+        binary_pos_ar_dtype: str = "float64",
     ) -> None:
         """Execute independent configured culture realizations in parallel.
 
@@ -791,6 +795,10 @@ class Simulation:
         ----------
         sql, dat_files, dat_pos_ar, dat_order_par, dat_motion_par : bool
             Select individual output formats and observables.
+        binary_pos_ar : bool
+            Enable chunked binary trajectories for fixed-population cultures.
+        binary_pos_ar_dtype : {"float32", "float64"}
+            Floating-point precision of binary snapshots.
         dat_cluster_par, dat_deformation_par, dat_overlap_par : bool
             Enable cluster, deformation-event and overlap diagnostics.
         dat_local_order_par, ovito, df : bool
@@ -827,6 +835,8 @@ class Simulation:
             outputs.append("df")
         if dat_pos_ar:
             outputs.append("dat_pos_ar")
+        if binary_pos_ar:
+            outputs.append("binary_pos_ar")
         if dat_order_par:
             outputs.append("dat_order_par")
         if dat_motion_par:
@@ -896,6 +906,8 @@ class Simulation:
                         self.culture_bounds,
                         self.grid_cube_size,
                         self.grid_torus,
+                        save_step_binary_pos_ar,
+                        binary_pos_ar_dtype,
                     )
                     for k in range(len(self.prob_diff))
                     for i in range(len(self.prob_stem))
@@ -1037,6 +1049,8 @@ def simulate_single_culture(
         culture_bounds,
         grid_cube_size,
         grid_torus,
+        save_step_binary_pos_ar,
+        binary_pos_ar_dtype,
     ) = args
 
     # Store absolute paths in output objects and checkpoints
@@ -1405,6 +1419,8 @@ def simulate_single_culture(
             ),
             save_step_dat_local_order_raw=save_step_dat_local_order_raw,
             save_step_ovito=save_step_ovito,
+            save_step_binary_pos_ar=save_step_binary_pos_ar,
+            binary_pos_ar_dtype=binary_pos_ar_dtype,
         )
 
         reconfigured_output, reconfiguration = reconfigure_output_demux(
@@ -1466,6 +1482,8 @@ def simulate_single_culture(
             ),
             save_step_dat_local_order_raw=(save_step_dat_local_order_raw),
             save_step_ovito=save_step_ovito,
+            save_step_binary_pos_ar=save_step_binary_pos_ar,
+            binary_pos_ar_dtype=binary_pos_ar_dtype,
         )
 
         spatial_hash_grid = SpatialHashGrid(

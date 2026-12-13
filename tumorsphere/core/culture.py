@@ -2020,6 +2020,8 @@ class Culture:
         """
         Write a checkpoint atomically, preserving the previous one on failure.
         """
+        # Persist observations before advancing the durable checkpoint.
+        self.output.flush()
         checkpoint_path = os.path.abspath(checkpoint_path)
         checkpoint_dir = os.path.dirname(checkpoint_path)
 
@@ -2234,6 +2236,8 @@ class Culture:
                 final_tic=num_times,
             )
 
+        self.output.start_segment(self, start_tic)
+
         # we simulate for num_times time steps
         for i in range(start_tic + 1, num_times + 1):
             # we reproduce and (or) move the cells
@@ -2440,6 +2444,9 @@ class Culture:
                 final_tic=num_times,
             )
 
+            if i == num_times:
+                self.output.finish_segment(self, i)
+
             # Save periodically and at the final integration step
             if checkpoint_path and (
                 i % checkpoint_interval_steps == 0 or i == num_times
@@ -2448,6 +2455,9 @@ class Culture:
                     checkpoint_path=checkpoint_path,
                     tic=i,
                 )
+
+        if num_times == start_tic:
+            self.output.finish_segment(self, start_tic)
 
         self.output.record_final_state(
             tic=num_times,

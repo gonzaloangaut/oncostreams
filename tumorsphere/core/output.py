@@ -194,6 +194,18 @@ class TumorsphereOutput(ABC):
         """Record maximum and mean normalized overlap for one interval."""
         pass
 
+    def start_segment(self, culture, tic):
+        """Optional hook for an initialized or restored culture."""
+        pass
+
+    def finish_segment(self, culture, tic):
+        """Optional hook before the final checkpoint."""
+        pass
+
+    def flush(self):
+        """Persist buffered observations before checkpoint serialization."""
+        pass
+
 
 class OutputDemux(TumorsphereOutput):
     """Delegate recording to several outputs without changing the dynamics.
@@ -290,6 +302,18 @@ class OutputDemux(TumorsphereOutput):
             result.record_final_state(
                 tic, cells, cell_positions, active_cell_indexes
             )
+
+    def start_segment(self, culture, tic):
+        for result in self.result_list:
+            result.start_segment(culture, tic)
+
+    def finish_segment(self, culture, tic):
+        for result in self.result_list:
+            result.finish_segment(culture, tic)
+
+    def flush(self):
+        for result in self.result_list:
+            result.flush()
 
     def should_record_clusters(
         self,
@@ -3180,6 +3204,7 @@ def _output_key(output_object):
         "SQLOutput": "sql",
         "DatOutput": "dat",
         "DatOutput_position_aspectratio": "dat_pos_ar",
+        "BinaryOutput_position_aspectratio": "binary_pos_ar",
         "DatOutput_order_parameters": "dat_order_par",
         "DatOutput_motion_parameters": "dat_motion_par",
         "DatOutput_cluster_parameters": "dat_cluster_par",
@@ -3200,6 +3225,7 @@ def _recording_settings(output_object):
         "summary_save_step",
         "raw_save_step",
         "output_dir",
+        "dtype",
     ):
         if hasattr(output_object, attribute):
             settings[attribute] = getattr(output_object, attribute)
@@ -3287,12 +3313,17 @@ def create_output_demux(
     save_step_dat_local_order_summary: int = 100,
     save_step_dat_local_order_raw: int = 1000,
     save_step_ovito: int = 1,
+    *,
+    save_step_binary_pos_ar: int = 10,
+    binary_pos_ar_dtype: str = "float64",
 ):
     """Create an OutputDemux object with the requested output types."""
+    from tumorsphere.core.binary_output import BinaryOutput_position_aspectratio
     output_types = {
         "sql": SQLOutput,
         "dat": DatOutput,
         "dat_pos_ar": DatOutput_position_aspectratio,
+        "binary_pos_ar": BinaryOutput_position_aspectratio,
         "dat_order_par": DatOutput_order_parameters,
         "dat_motion_par": DatOutput_motion_parameters,
         "dat_cluster_par": DatOutput_cluster_parameters,
@@ -3305,7 +3336,14 @@ def create_output_demux(
     outputs = []
     for out in requested_outputs:
         if out in output_types:
-            if out == "dat_pos_ar":
+            if out == "binary_pos_ar":
+                outputs.append(
+                    output_types[out](
+                        culture_name, output_dir, save_step_binary_pos_ar,
+                        dtype=binary_pos_ar_dtype,
+                    )
+                )
+            elif out == "dat_pos_ar":
                 outputs.append(
                     output_types[out](
                         culture_name, output_dir, save_step_dat_pos_ar
