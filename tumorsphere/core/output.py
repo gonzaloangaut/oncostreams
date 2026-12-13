@@ -207,6 +207,11 @@ class TumorsphereOutput(ABC):
         pass
 
 
+    def individual_deformation_output(self):
+        """Return the optional event sink (not a global counter output)."""
+        return None
+
+
 class OutputDemux(TumorsphereOutput):
     """Delegate recording to several outputs without changing the dynamics.
 
@@ -314,6 +319,14 @@ class OutputDemux(TumorsphereOutput):
     def flush(self):
         for result in self.result_list:
             result.flush()
+
+    def individual_deformation_output(self):
+        sinks = [result.individual_deformation_output()
+                 for result in self.result_list]
+        sinks = [sink for sink in sinks if sink is not None]
+        if len(sinks) > 1:
+            raise ValueError("Only one individual deformation output is supported")
+        return sinks[0] if sinks else None
 
     def should_record_clusters(
         self,
@@ -3236,6 +3249,7 @@ def _output_key(output_object):
         "DatOutput": "dat",
         "DatOutput_position_aspectratio": "dat_pos_ar",
         "BinaryOutput_position_aspectratio": "binary_pos_ar",
+        "BinaryOutput_deformation_events": "binary_deformation_events",
         "DatOutput_order_parameters": "dat_order_par",
         "DatOutput_motion_parameters": "dat_motion_par",
         "DatOutput_cluster_parameters": "dat_cluster_par",
@@ -3347,14 +3361,18 @@ def create_output_demux(
     *,
     save_step_binary_pos_ar: int = 10,
     binary_pos_ar_dtype: str = "float64",
+    save_step_binary_deformation_events: int = 100,
 ):
     """Create an OutputDemux object with the requested output types."""
     from tumorsphere.core.binary_output import BinaryOutput_position_aspectratio
+    from tumorsphere.core.deformation_output import BinaryOutput_deformation_events
+
     output_types = {
         "sql": SQLOutput,
         "dat": DatOutput,
         "dat_pos_ar": DatOutput_position_aspectratio,
         "binary_pos_ar": BinaryOutput_position_aspectratio,
+        "binary_deformation_events": BinaryOutput_deformation_events,
         "dat_order_par": DatOutput_order_parameters,
         "dat_motion_par": DatOutput_motion_parameters,
         "dat_cluster_par": DatOutput_cluster_parameters,
@@ -3367,7 +3385,14 @@ def create_output_demux(
     outputs = []
     for out in requested_outputs:
         if out in output_types:
-            if out == "binary_pos_ar":
+            if out == "binary_deformation_events":
+                outputs.append(
+                    output_types[out](
+                        culture_name, output_dir,
+                        save_step_binary_deformation_events,
+                    )
+                )
+            elif out == "binary_pos_ar":
                 outputs.append(
                     output_types[out](
                         culture_name, output_dir, save_step_binary_pos_ar,

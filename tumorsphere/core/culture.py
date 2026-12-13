@@ -1122,6 +1122,23 @@ class Culture:
                 histogram.extend([0] * (n_proposals + 1 - len(histogram)))
             histogram[n_valid] += 1
 
+    def _record_individual_deformation(
+        self, cell_index, kind, old_position, old_phi, old_ar,
+        proposed_overlap, n_proposals=-1, n_valid=-1,
+    ):
+        """Observe an evaluated event only within an instrumented sweep."""
+        context = getattr(self, "_individual_deformation_context", None)
+        if context is None:
+            return
+        output, step, rank = context
+        output.record_event(
+            step, rank, int(cell_index), kind,
+            old_position, old_phi, old_ar,
+            self.cell_positions[cell_index], self.cell_phies[cell_index],
+            self.cells[cell_index].aspect_ratio,
+            proposed_overlap, n_proposals, n_valid,
+        )
+
     def _update_deformation_interval_max(
         self,
         key: str,
@@ -1272,6 +1289,10 @@ class Culture:
         self.cell_phies[cell_index] = chosen_phi
         self.update_nematic_tensors([cell_index])
 
+        self._record_individual_deformation(
+            cell_index, "round_elongation", old_position, old_phi,
+            old_aspect_ratio, best_score, n_attempts, n_valid,
+        )
         chosen_bucket = self.grid.get_hash_key(chosen_position)
 
         if chosen_bucket != old_bucket:
@@ -1372,6 +1393,19 @@ class Culture:
         self._record_elongation_proposals(
             "elliptical", 1, int(succesful_elongation)
         )
+        if succesful_elongation and getattr(
+            self, "_individual_deformation_context", None
+        ) is not None:
+            # The existing angle is retained. Only reduce already evaluated
+            # overlaps; do not run another neighbor search.
+            score = (
+                float(np.max(normalized_overlaps))
+                if candidate_neighbors else 0.0
+            )
+            self._record_individual_deformation(
+                cell_index, "elliptical_elongation", old_position,
+                self.cell_phies[cell_index], old_aspect_ratio, score, 1, 1,
+            )
         return succesful_elongation
 
     def _calculate_max_normalized_overlap(
@@ -1438,6 +1472,7 @@ class Culture:
 
         # Calculate the aspect ratio after the proposed contraction
         old_aspect_ratio = cell.aspect_ratio
+        old_phi = self.cell_phies[cell_index]
 
         new_aspect_ratio = max(
             old_aspect_ratio - self.delta_aspect_ratio,
@@ -1487,6 +1522,11 @@ class Culture:
             )
 
             cell.shrink = False
+            self._record_individual_deformation(
+                cell_index, "contraction_rejected",
+                self.cell_positions[cell_index], old_phi, old_aspect_ratio,
+                proposed_max_normalized_overlap,
+            )
             return False
 
         # The proposed contraction was accepted
@@ -1504,6 +1544,11 @@ class Culture:
 
         # Finalize the accepted contraction
         cell.shrink = False
+        self._record_individual_deformation(
+            cell_index, "contraction_accepted",
+            self.cell_positions[cell_index], old_phi, old_aspect_ratio,
+            proposed_max_normalized_overlap,
+        )
         return True
 
     def _get_significant_neighbors(
@@ -2285,6 +2330,8 @@ class Culture:
 
         self._ensure_deformation_proposal_counts()
         self.output.start_segment(self, start_tic)
+        individual_output = self.output.individual_deformation_output()
+        self._individual_deformation_context = None
 
         # we simulate for num_times time steps
         for i in range(start_tic + 1, num_times + 1):
@@ -2322,7 +2369,11 @@ class Culture:
                         self.active_cell_indexes
                     )
 
-                    for index in active_cell_indexes:
+                    for rank, index in enumerate(active_cell_indexes):
+                        if individual_output is not None:
+                            self._individual_deformation_context = (
+                                individual_output, i, rank
+                            )
                         cell = self.cells[index]
 
                         if cell.is_round:
@@ -2381,6 +2432,8 @@ class Culture:
                                     self.deformation_event_counts[
                                         "elliptical_elongation_successes"
                                     ] += 1
+
+                    self._individual_deformation_context = None
 
                     # Adaptive elongation sleeping is an optional optimization.
                     # With the default ``elongation_sleep_steps == 0`` this

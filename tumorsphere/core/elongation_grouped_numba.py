@@ -295,10 +295,15 @@ def elongate_from_round_grouped(self, cell_index: int) -> bool:
 
     chosen_index = self.rng.choice(len(best_proposals))
     chosen_phi, chosen_position = best_proposals[chosen_index]
+    old_phi = self.cell_phies[cell_index]
     cell.set_aspect_ratio(new_aspect_ratio)
     self.cell_positions[cell_index] = chosen_position
     self.cell_phies[cell_index] = chosen_phi
     self.update_nematic_tensors([cell_index])
+    self._record_individual_deformation(
+        cell_index, "round_elongation", old_position, old_phi,
+        old_aspect_ratio, best_score, n_attempts, n_valid,
+    )
     chosen_bucket = self.grid.get_hash_key(chosen_position)
     if chosen_bucket != old_bucket:
         self.grid.remove_cell_from_hash_table(cell_index, old_position)
