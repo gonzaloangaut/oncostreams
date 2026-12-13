@@ -2346,6 +2346,7 @@ class Culture:
         individual_output = self.output.individual_deformation_output()
         counts_output = self.output.individual_deformation_counts_output()
         mechanical_output = self.output.mechanical_parameters_output()
+        sweep_output = self.output.deformation_sweeps_output()
         self._individual_deformation_context = None
         self._individual_counts_context = None
         self._mechanical_output = None
@@ -2386,6 +2387,10 @@ class Culture:
                     active_cell_indexes = self.rng.permutation(
                         self.active_cell_indexes
                     )
+                    if sweep_output is not None:
+                        sweep_output.record_sweep(
+                            i, active_cell_indexes, not elongation_is_sleeping
+                        )
 
                     for rank, index in enumerate(active_cell_indexes):
                         if individual_output is not None:

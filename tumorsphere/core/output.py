@@ -219,6 +219,10 @@ class TumorsphereOutput(ABC):
         """Return the optional longitudinal mechanical diagnostic sink."""
         return None
 
+    def deformation_sweeps_output(self):
+        """Return the optional deformation sweep history sink."""
+        return None
+
 
 class OutputDemux(TumorsphereOutput):
     """Delegate recording to several outputs without changing the dynamics.
@@ -350,6 +354,14 @@ class OutputDemux(TumorsphereOutput):
         sinks = [sink for sink in sinks if sink is not None]
         if len(sinks) > 1:
             raise ValueError("Only one mechanical output is supported")
+        return sinks[0] if sinks else None
+
+    def deformation_sweeps_output(self):
+        sinks = [result.deformation_sweeps_output()
+                 for result in self.result_list]
+        sinks = [sink for sink in sinks if sink is not None]
+        if len(sinks) > 1:
+            raise ValueError("Only one sweep history output is supported")
         return sinks[0] if sinks else None
 
     def should_record_clusters(
@@ -3276,6 +3288,7 @@ def _output_key(output_object):
         "BinaryOutput_deformation_events": "binary_deformation_events",
         "BinaryOutput_deformation_counts": "binary_deformation_counts",
         "BinaryOutput_mechanical_parameters": "binary_mechanical_par",
+        "BinaryOutput_deformation_sweeps": "binary_deformation_sweeps",
         "DatOutput_order_parameters": "dat_order_par",
         "DatOutput_motion_parameters": "dat_motion_par",
         "DatOutput_cluster_parameters": "dat_cluster_par",
@@ -3297,6 +3310,7 @@ def _recording_settings(output_object):
         "raw_save_step",
         "output_dir",
         "dtype",
+        "store_order",
     ):
         if hasattr(output_object, attribute):
             settings[attribute] = getattr(output_object, attribute)
@@ -3391,12 +3405,15 @@ def create_output_demux(
     save_step_binary_deformation_counts: int = 100,
     save_step_binary_mechanical_par: int = 10,
     binary_mechanical_par_dtype: str = "float32",
+    save_step_binary_deformation_sweeps: int = 100,
+    binary_deformation_sweeps_store_order: bool = True,
 ):
     """Create an OutputDemux object with the requested output types."""
     from tumorsphere.core.binary_output import BinaryOutput_position_aspectratio
     from tumorsphere.core.deformation_output import BinaryOutput_deformation_events
     from tumorsphere.core.cell_deformation_output import BinaryOutput_deformation_counts
     from tumorsphere.core.mechanical_output import BinaryOutput_mechanical_parameters
+    from tumorsphere.core.sweep_output import BinaryOutput_deformation_sweeps
 
     output_types = {
         "sql": SQLOutput,
@@ -3406,6 +3423,7 @@ def create_output_demux(
         "binary_deformation_events": BinaryOutput_deformation_events,
         "binary_deformation_counts": BinaryOutput_deformation_counts,
         "binary_mechanical_par": BinaryOutput_mechanical_parameters,
+        "binary_deformation_sweeps": BinaryOutput_deformation_sweeps,
         "dat_order_par": DatOutput_order_parameters,
         "dat_motion_par": DatOutput_motion_parameters,
         "dat_cluster_par": DatOutput_cluster_parameters,
@@ -3418,7 +3436,12 @@ def create_output_demux(
     outputs = []
     for out in requested_outputs:
         if out in output_types:
-            if out == "binary_mechanical_par":
+            if out == "binary_deformation_sweeps":
+                outputs.append(output_types[out](
+                    culture_name, output_dir, save_step_binary_deformation_sweeps,
+                    store_order=binary_deformation_sweeps_store_order,
+                ))
+            elif out == "binary_mechanical_par":
                 outputs.append(output_types[out](
                     culture_name, output_dir, save_step_binary_mechanical_par,
                     dtype=binary_mechanical_par_dtype,
