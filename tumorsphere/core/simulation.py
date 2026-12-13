@@ -782,6 +782,9 @@ class Simulation:
         save_step_binary_deformation_events: int = 100,
         binary_deformation_counts: bool = False,
         save_step_binary_deformation_counts: int = 100,
+        binary_mechanical_par: bool = False,
+        save_step_binary_mechanical_par: int = 10,
+        binary_mechanical_par_dtype: str = "float32",
     ) -> None:
         """Execute independent configured culture realizations in parallel.
 
@@ -808,6 +811,8 @@ class Simulation:
             The save interval controls flushing, not event sampling.
         binary_deformation_counts : bool
             Accumulate individual sweep visits, proposals and contractions.
+        binary_mechanical_par : bool
+            Sample longitudinal mechanical velocities and all evaluated requests.
         dat_cluster_par, dat_deformation_par, dat_overlap_par : bool
             Enable cluster, deformation-event and overlap diagnostics.
         dat_local_order_par, ovito, df : bool
@@ -850,6 +855,8 @@ class Simulation:
             outputs.append("binary_deformation_events")
         if binary_deformation_counts:
             outputs.append("binary_deformation_counts")
+        if binary_mechanical_par:
+            outputs.append("binary_mechanical_par")
         if dat_order_par:
             outputs.append("dat_order_par")
         if dat_motion_par:
@@ -923,6 +930,8 @@ class Simulation:
                         binary_pos_ar_dtype,
                         save_step_binary_deformation_events,
                         save_step_binary_deformation_counts,
+                        save_step_binary_mechanical_par,
+                        binary_mechanical_par_dtype,
                     )
                     for k in range(len(self.prob_diff))
                     for i in range(len(self.prob_stem))
@@ -1068,6 +1077,8 @@ def simulate_single_culture(
         binary_pos_ar_dtype,
         save_step_binary_deformation_events,
         save_step_binary_deformation_counts,
+        save_step_binary_mechanical_par,
+        binary_mechanical_par_dtype,
     ) = args
 
     # Store absolute paths in output objects and checkpoints
@@ -1440,6 +1451,8 @@ def simulate_single_culture(
             binary_pos_ar_dtype=binary_pos_ar_dtype,
             save_step_binary_deformation_events=save_step_binary_deformation_events,
             save_step_binary_deformation_counts=save_step_binary_deformation_counts,
+            save_step_binary_mechanical_par=save_step_binary_mechanical_par,
+            binary_mechanical_par_dtype=binary_mechanical_par_dtype,
         )
 
         reconfigured_output, reconfiguration = reconfigure_output_demux(
@@ -1505,6 +1518,8 @@ def simulate_single_culture(
             binary_pos_ar_dtype=binary_pos_ar_dtype,
             save_step_binary_deformation_events=save_step_binary_deformation_events,
             save_step_binary_deformation_counts=save_step_binary_deformation_counts,
+            save_step_binary_mechanical_par=save_step_binary_mechanical_par,
+            binary_mechanical_par_dtype=binary_mechanical_par_dtype,
         )
 
         spatial_hash_grid = SpatialHashGrid(

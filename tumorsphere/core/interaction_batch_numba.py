@@ -243,6 +243,9 @@ def _vectorized_compiled_noise_postprocess(
         shrinking_flags = not_round & (speed_norms + projections <= 0)
         for i, cell in enumerate(self.cells):
             cell.shrink = bool(shrinking_flags[i])
+        output = getattr(self, "_mechanical_output", None)
+        if output is not None:
+            output.record_batch(speed_norms, projections, shrinking_flags)
     return dif_positions, dif_phies
 
 

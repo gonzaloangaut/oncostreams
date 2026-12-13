@@ -1131,6 +1131,11 @@ class Culture:
         proposed_overlap, n_proposals=-1, n_valid=-1,
     ):
         """Observe an evaluated event only within an instrumented sweep."""
+        mechanical_output = getattr(self, "_mechanical_output", None)
+        if mechanical_output is not None and kind.startswith("contraction_"):
+            mechanical_output.record_request(
+                cell_index, kind == "contraction_accepted", proposed_overlap
+            )
         counts_context = getattr(self, "_individual_counts_context", None)
         if counts_context is not None and kind.startswith("contraction_"):
             sink, index = counts_context
@@ -2340,11 +2345,14 @@ class Culture:
         self.output.start_segment(self, start_tic)
         individual_output = self.output.individual_deformation_output()
         counts_output = self.output.individual_deformation_counts_output()
+        mechanical_output = self.output.mechanical_parameters_output()
         self._individual_deformation_context = None
         self._individual_counts_context = None
+        self._mechanical_output = None
 
         # we simulate for num_times time steps
         for i in range(start_tic + 1, num_times + 1):
+            self._mechanical_output = mechanical_output
             # we reproduce and (or) move the cells
             if self.reproduction:
                 # we get a permuted copy of the cells list
@@ -2484,6 +2492,8 @@ class Culture:
                                 )
                                 self.steps_without_deformation = 0
 
+                if mechanical_output is not None:
+                    mechanical_output.begin_force_step(i)
                 if self.backend == "numba":
                     # Evaluate all ordered pairs in one compiled sweep. The
                     # returned arrays are ordinary state increments: no cache
@@ -2522,6 +2532,7 @@ class Culture:
                 # Move all cells
                 self.move(dif_positions=dif_positions, dif_phies=dif_phies)
 
+            self._mechanical_output = None
             # Save the data (for dat, ovito, and/or SQLite)
             self.output.record_culture_state(
                 tic=i,

@@ -705,6 +705,11 @@ class Anisotropic_Grosmann(Force):
         # This prevents a request from remaining active until a later
         # deformation sweep after the mechanical condition has disappeared.
         cell.shrink = not cell.is_round and speed + dif_velocity_project <= 0
+        output = getattr(cell.culture, "_mechanical_output", None)
+        if output is not None:
+            output.record_projection(
+                cell._index, speed, dif_velocity_project, cell.shrink
+            )
 
     def calculate_interaction(
         self,

@@ -215,6 +215,10 @@ class TumorsphereOutput(ABC):
         """Return the optional per-cell counter sink."""
         return None
 
+    def mechanical_parameters_output(self):
+        """Return the optional longitudinal mechanical diagnostic sink."""
+        return None
+
 
 class OutputDemux(TumorsphereOutput):
     """Delegate recording to several outputs without changing the dynamics.
@@ -338,6 +342,14 @@ class OutputDemux(TumorsphereOutput):
         sinks = [sink for sink in sinks if sink is not None]
         if len(sinks) > 1:
             raise ValueError("Only one individual count output is supported")
+        return sinks[0] if sinks else None
+
+    def mechanical_parameters_output(self):
+        sinks = [result.mechanical_parameters_output()
+                 for result in self.result_list]
+        sinks = [sink for sink in sinks if sink is not None]
+        if len(sinks) > 1:
+            raise ValueError("Only one mechanical output is supported")
         return sinks[0] if sinks else None
 
     def should_record_clusters(
@@ -3263,6 +3275,7 @@ def _output_key(output_object):
         "BinaryOutput_position_aspectratio": "binary_pos_ar",
         "BinaryOutput_deformation_events": "binary_deformation_events",
         "BinaryOutput_deformation_counts": "binary_deformation_counts",
+        "BinaryOutput_mechanical_parameters": "binary_mechanical_par",
         "DatOutput_order_parameters": "dat_order_par",
         "DatOutput_motion_parameters": "dat_motion_par",
         "DatOutput_cluster_parameters": "dat_cluster_par",
@@ -3376,11 +3389,14 @@ def create_output_demux(
     binary_pos_ar_dtype: str = "float64",
     save_step_binary_deformation_events: int = 100,
     save_step_binary_deformation_counts: int = 100,
+    save_step_binary_mechanical_par: int = 10,
+    binary_mechanical_par_dtype: str = "float32",
 ):
     """Create an OutputDemux object with the requested output types."""
     from tumorsphere.core.binary_output import BinaryOutput_position_aspectratio
     from tumorsphere.core.deformation_output import BinaryOutput_deformation_events
     from tumorsphere.core.cell_deformation_output import BinaryOutput_deformation_counts
+    from tumorsphere.core.mechanical_output import BinaryOutput_mechanical_parameters
 
     output_types = {
         "sql": SQLOutput,
@@ -3389,6 +3405,7 @@ def create_output_demux(
         "binary_pos_ar": BinaryOutput_position_aspectratio,
         "binary_deformation_events": BinaryOutput_deformation_events,
         "binary_deformation_counts": BinaryOutput_deformation_counts,
+        "binary_mechanical_par": BinaryOutput_mechanical_parameters,
         "dat_order_par": DatOutput_order_parameters,
         "dat_motion_par": DatOutput_motion_parameters,
         "dat_cluster_par": DatOutput_cluster_parameters,
@@ -3401,7 +3418,12 @@ def create_output_demux(
     outputs = []
     for out in requested_outputs:
         if out in output_types:
-            if out == "binary_deformation_counts":
+            if out == "binary_mechanical_par":
+                outputs.append(output_types[out](
+                    culture_name, output_dir, save_step_binary_mechanical_par,
+                    dtype=binary_mechanical_par_dtype,
+                ))
+            elif out == "binary_deformation_counts":
                 outputs.append(
                     output_types[out](
                         culture_name, output_dir,
