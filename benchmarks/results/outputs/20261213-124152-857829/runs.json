@@ -1,0 +1,195 @@
+[
+  {
+    "mode": "microscopic",
+    "repetition": 0,
+    "ms_per_step": 30.141649770002914,
+    "total_bytes": 6760285,
+    "files": 12,
+    "by_output": {
+      "dat_overlap_parameters": {
+        "bytes": 132,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_deformation_parameters": {
+        "bytes": 763,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_cluster_parameters": {
+        "bytes": 126346,
+        "files": 2,
+        "allocated_bytes": 131072
+      },
+      "dat_order_parameters": {
+        "bytes": 143,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_motion_parameters": {
+        "bytes": 568,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "checkpoints": {
+        "bytes": 470875,
+        "files": 1,
+        "allocated_bytes": 471040
+      },
+      "binary_mechanical_par": {
+        "bytes": 1814923,
+        "files": 1,
+        "allocated_bytes": 1818624
+      },
+      "binary_deformation_sweeps": {
+        "bytes": 211727,
+        "files": 1,
+        "allocated_bytes": 212992
+      },
+      "binary_pos_ar": {
+        "bytes": 4051086,
+        "files": 1,
+        "allocated_bytes": 4055040
+      },
+      "binary_deformation_counts": {
+        "bytes": 64230,
+        "files": 1,
+        "allocated_bytes": 65536
+      },
+      "binary_deformation_events": {
+        "bytes": 19492,
+        "files": 1,
+        "allocated_bytes": 20480
+      }
+    },
+    "final_state_sha256": "aa28c4395f2ad9f9a5f5e9153bc9e11623fe8097cdcfa5c8c7fe094c8ade5fdb",
+    "settings": {
+      "save_step_dat_order_par": 100,
+      "save_step_dat_motion_par": 100,
+      "save_step_dat_deformation_par": 100,
+      "save_step_dat_overlap_par": 100,
+      "save_step_dat_cluster_summary": 100,
+      "save_step_dat_cluster_raw": 1000,
+      "save_step_binary_pos_ar": 1,
+      "binary_pos_ar_dtype": "float64",
+      "save_step_binary_deformation_events": 100,
+      "save_step_binary_deformation_counts": 100,
+      "save_step_binary_mechanical_par": 1,
+      "binary_mechanical_par_dtype": "float64",
+      "save_step_binary_deformation_sweeps": 100,
+      "binary_deformation_sweeps_store_order": true
+    }
+  },
+  {
+    "mode": "statistical",
+    "repetition": 0,
+    "ms_per_step": 29.857162769999377,
+    "total_bytes": 1038846,
+    "files": 12,
+    "by_output": {
+      "dat_overlap_parameters": {
+        "bytes": 132,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_deformation_parameters": {
+        "bytes": 763,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_cluster_parameters": {
+        "bytes": 126346,
+        "files": 2,
+        "allocated_bytes": 131072
+      },
+      "dat_order_parameters": {
+        "bytes": 143,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "dat_motion_parameters": {
+        "bytes": 568,
+        "files": 1,
+        "allocated_bytes": 4096
+      },
+      "checkpoints": {
+        "bytes": 470876,
+        "files": 1,
+        "allocated_bytes": 471040
+      },
+      "binary_mechanical_par": {
+        "bytes": 114203,
+        "files": 1,
+        "allocated_bytes": 114688
+      },
+      "binary_deformation_sweeps": {
+        "bytes": 11727,
+        "files": 1,
+        "allocated_bytes": 12288
+      },
+      "binary_pos_ar": {
+        "bytes": 230366,
+        "files": 1,
+        "allocated_bytes": 233472
+      },
+      "binary_deformation_counts": {
+        "bytes": 64230,
+        "files": 1,
+        "allocated_bytes": 65536
+      },
+      "binary_deformation_events": {
+        "bytes": 19492,
+        "files": 1,
+        "allocated_bytes": 20480
+      }
+    },
+    "final_state_sha256": "aa28c4395f2ad9f9a5f5e9153bc9e11623fe8097cdcfa5c8c7fe094c8ade5fdb",
+    "settings": {
+      "save_step_dat_order_par": 100,
+      "save_step_dat_motion_par": 100,
+      "save_step_dat_deformation_par": 100,
+      "save_step_dat_overlap_par": 100,
+      "save_step_dat_cluster_summary": 100,
+      "save_step_dat_cluster_raw": 1000,
+      "save_step_binary_pos_ar": 10,
+      "binary_pos_ar_dtype": "float32",
+      "save_step_binary_deformation_events": 100,
+      "save_step_binary_deformation_counts": 100,
+      "save_step_binary_mechanical_par": 10,
+      "binary_mechanical_par_dtype": "float32",
+      "save_step_binary_deformation_sweeps": 1000,
+      "binary_deformation_sweeps_store_order": false
+    }
+  },
+  {
+    "mode": "baseline",
+    "repetition": 0,
+    "ms_per_step": 27.297472879999987,
+    "total_bytes": 234177,
+    "files": 1,
+    "by_output": {
+      "checkpoints": {
+        "bytes": 234177,
+        "files": 1,
+        "allocated_bytes": 237568
+      }
+    },
+    "final_state_sha256": "aa28c4395f2ad9f9a5f5e9153bc9e11623fe8097cdcfa5c8c7fe094c8ade5fdb",
+    "settings": {
+      "save_step_dat_order_par": 100,
+      "save_step_dat_motion_par": 100,
+      "save_step_dat_deformation_par": 100,
+      "save_step_dat_overlap_par": 100,
+      "save_step_dat_cluster_summary": 100,
+      "save_step_dat_cluster_raw": 1000,
+      "save_step_binary_pos_ar": 10,
+      "binary_pos_ar_dtype": "float32",
+      "save_step_binary_deformation_events": 100,
+      "save_step_binary_deformation_counts": 100,
+      "save_step_binary_mechanical_par": 10,
+      "binary_mechanical_par_dtype": "float32",
+      "save_step_binary_deformation_sweeps": 1000,
+      "binary_deformation_sweeps_store_order": false
+    }
+  }
+]

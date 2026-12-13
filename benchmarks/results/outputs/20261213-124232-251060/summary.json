@@ -1,0 +1,105 @@
+{
+  "git": {
+    "commit": "7f570fde992043321eba489238632f76ef2458b4",
+    "dirty": true
+  },
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "2.3.5",
+    "numba": "0.68.0",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpu_count": 12
+  },
+  "physical_state": {
+    "N": 1000,
+    "rho": 0.94,
+    "start_tic": 100,
+    "delta_t": 0.01,
+    "f_E_initial": 0.35,
+    "contraction_overlap_safety_ratio": 0.8,
+    "cell_max_def_attempts": 5,
+    "aspect_ratio_max": 2.7,
+    "source_checkpoint": null,
+    "source_sha256": "c1392846ae8c3e7d9809fcd9338d99d025e31c4d94261be5f386a82e0d44d07f"
+  },
+  "steps": 1000,
+  "repeats": 3,
+  "checkpoints": true,
+  "checkpoint_period": 10.0,
+  "initial_state_sha256": "c9090208154bb79ce41e0b6f615a59ff73d119f8f6400c5859cc0863968606ca",
+  "final_state_sha256": "364f863339518d3c8f441dfda35126fa83efc8f8b24945bb78fa09d4ab03fa03",
+  "modes": [
+    {
+      "mode": "baseline",
+      "median_ms_per_step": 27.71784087700007,
+      "overhead_percent": 0.0,
+      "median_bytes": 233935,
+      "median_files": 1
+    },
+    {
+      "mode": "global",
+      "median_ms_per_step": 28.71245508400034,
+      "overhead_percent": 3.58835383828755,
+      "median_bytes": 463215,
+      "median_files": 53
+    },
+    {
+      "mode": "positions",
+      "median_ms_per_step": 27.67710897500001,
+      "overhead_percent": -0.14695192955617165,
+      "median_bytes": 2283703,
+      "median_files": 3
+    },
+    {
+      "mode": "events",
+      "median_ms_per_step": 28.107660792999923,
+      "overhead_percent": 1.4063862972938823,
+      "median_bytes": 391440,
+      "median_files": 11
+    },
+    {
+      "mode": "counts",
+      "median_ms_per_step": 29.542167581000285,
+      "overhead_percent": 6.581777823517343,
+      "median_bytes": 988700,
+      "median_files": 11
+    },
+    {
+      "mode": "mechanics",
+      "median_ms_per_step": 27.716654290000406,
+      "overhead_percent": -0.004280950327018029,
+      "median_bytes": 1297442,
+      "median_files": 3
+    },
+    {
+      "mode": "sweeps_compact",
+      "median_ms_per_step": 27.610290172000077,
+      "overhead_percent": -0.3880197793084128,
+      "median_bytes": 273073,
+      "median_files": 3
+    },
+    {
+      "mode": "sweeps_full",
+      "median_ms_per_step": 27.8284325730001,
+      "overhead_percent": 0.39899101986617946,
+      "median_bytes": 2359685,
+      "median_files": 11
+    },
+    {
+      "mode": "statistical",
+      "median_ms_per_step": 30.753813874000116,
+      "overhead_percent": 10.953136683598096,
+      "median_bytes": 4527086,
+      "median_files": 79
+    },
+    {
+      "mode": "microscopic",
+      "median_ms_per_step": 30.689005720000296,
+      "overhead_percent": 10.719322822383548,
+      "median_bytes": 61800953,
+      "median_files": 101
+    }
+  ]
+}
