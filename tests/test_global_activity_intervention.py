@@ -87,6 +87,8 @@ def main():
             assert data['requests'][0]['source_beta'] == 1
         print('PASS version 2 mechanics and pre-intervention request')
 
-
+def test_global_activity_intervention():
+    main()
+    
 if __name__ == '__main__':
     main()
