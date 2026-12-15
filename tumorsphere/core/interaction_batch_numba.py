@@ -219,7 +219,13 @@ def _vectorized_compiled_noise_postprocess(
     direction[:, 2] = 0.0
     intrinsic_velocity = intrinsic_speeds[:, None] * direction
 
-    dif_positions = (intrinsic_velocity + dif_velocity) * delta_t
+    activity = getattr(self, "_activity_intervention", None)
+    alpha, beta = (1.0, 1.0) if activity is None else activity
+    # Keep the original arithmetic for the unperturbed trajectory.
+    if alpha == 1.0:
+        dif_positions = (intrinsic_velocity + dif_velocity) * delta_t
+    else:
+        dif_positions = (alpha * intrinsic_velocity + dif_velocity) * delta_t
     dif_phies = mR * t * delta_t
     if self.force.translational_noise_enabled:
         dif_positions += translation
@@ -240,12 +246,19 @@ def _vectorized_compiled_noise_postprocess(
             dtype=bool,
             count=n,
         )
-        shrinking_flags = not_round & (speed_norms + projections <= 0)
+        if beta == 1.0:
+            shrinking_flags = not_round & (speed_norms + projections <= 0)
+        else:
+            shrinking_flags = not_round & (beta * speed_norms + projections <= 0)
         for i, cell in enumerate(self.cells):
             cell.shrink = bool(shrinking_flags[i])
         output = getattr(self, "_mechanical_output", None)
         if output is not None:
-            output.record_batch(speed_norms, projections, shrinking_flags)
+            if activity is None:
+                output.record_batch(speed_norms, projections, shrinking_flags)
+            else:
+                output.record_batch(speed_norms, projections, shrinking_flags,
+                                    activity=activity)
     return dif_positions, dif_phies
 
 

@@ -17,6 +17,13 @@ REQUEST_DTYPE = np.dtype([
 ])
 
 
+# Version 2 retains intrinsic_speed as the unscaled reference norm and
+# identifies the intervention that generated each pending request.
+INTERVENTION_REQUEST_DTYPE = np.dtype(REQUEST_DTYPE.descr + [
+    ("source_alpha", "<f8"), ("source_beta", "<f8"),
+])
+
+
 class BinaryOutput_mechanical_parameters(TumorsphereOutput):
     """Sample the exact quantities used by the Grosmann shrinking condition.
 
@@ -76,6 +83,8 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
                              "Grosmann cultures with shrinking enabled")
         if self._samples or self._requests:
             raise RuntimeError("Unflushed mechanical output")
+        self._activity = getattr(culture, "_activity_intervention", None)
+        self._schema_version = 1 if self._activity is None else 2
         self._ids = np.arange(len(culture.cells), dtype=np.int64)
         if (not np.array_equal([c._index for c in culture.cells], self._ids)
                 or not np.array_equal(np.sort(culture.active_cell_indexes),
@@ -94,12 +103,17 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
             with np.load(path, allow_pickle=False) as data:
                 first, last = int(data["tic_start"]), int(data["tic_end"])
                 if (first > last or (previous_end is not None and first <= previous_end)
-                        or int(data["schema_version"]) != 1
+                        or int(data["schema_version"]) != self._schema_version
                         or not np.array_equal(data["cell_id"], self._ids)
                         or float(data["side"]) != self._side
                         or float(data["cell_area"]) != self._cell_area
                         or float(data["delta_t"]) != self._delta_t):
                     raise ValueError(f"Invalid mechanical block: {path}")
+                if self._schema_version == 2 and (
+                    float(data["alpha"]) != self._activity[0]
+                    or float(data["beta"]) != self._activity[1]
+                ):
+                    raise ValueError(f"Changed activity intervention: {path}")
                 if first <= tic < last:
                     raise ValueError(f"Checkpoint bisects mechanical block: {path}")
                 if first > tic:
@@ -131,7 +145,8 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
         self._flags[index] = flag
         self._observed[index] = True
 
-    def record_batch(self, speed, parallel, flags):
+    def record_batch(self, speed, parallel, flags, activity=None):
+        self._source_activity = (1.0, 1.0) if activity is None else activity
         self._speed[:] = speed
         self._parallel[:] = parallel
         self._flags[:] = flags
@@ -143,13 +158,20 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
         known = (self._force_step == self._last_tic
                  and self._force_step >= 1 and self._observed[index]
                  and self._flags[index])
-        self._requests.append((
+        row = (
             self._last_tic + 1, int(index), bool(accepted),
             self._force_step if known else -1,
             float(self._speed[index]) if known else np.nan,
             float(self._parallel[index]) if known else np.nan,
             float(overlap),
-        ))
+        )
+        if getattr(self, "_activity", None) is not None:
+            # A known evaluation from the old checkpoint used alpha=beta=1.
+            # Unknown evaluations must remain unknown, including their scales.
+            source = (getattr(self, "_source_activity", (1.0, 1.0))
+                      if known else (np.nan, np.nan))
+            row += tuple(source)
+        self._requests.append(row)
 
     def record_culture_state(self, tic, cells, cell_positions, cell_phies,
                              active_cell_indexes, side, cell_area):
@@ -195,7 +217,17 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
                           mechanical_velocity_parallel=np.empty(shape, dtype=self.dtype),
                           shrinking_flag=np.empty(shape, dtype=bool),
                           is_round=np.empty(shape, dtype=bool))
-        rows = np.asarray(self._requests, dtype=REQUEST_DTYPE)
+        schema = self._schema_version
+        if schema == 2:
+            alpha, beta = self._activity
+            # These two arrays are derived from the stored reference speeds
+            # at the configured output precision (not a second force sample).
+            arrays.update(alpha=np.float64(alpha), beta=np.float64(beta),
+                          reference_speed=arrays["intrinsic_speed"],
+                          active_speed=alpha * arrays["intrinsic_speed"],
+                          threshold_speed=beta * arrays["intrinsic_speed"])
+        rows = np.asarray(self._requests, dtype=(INTERVENTION_REQUEST_DTYPE
+                          if schema == 2 else REQUEST_DTYPE))
         if np.any(rows["step"] > last):
             raise RuntimeError("Cannot flush a partially evaluated sweep")
         path = self.folder / f"mechanics_{first:012d}_{last:012d}.npz"
@@ -204,7 +236,7 @@ class BinaryOutput_mechanical_parameters(TumorsphereOutput):
             with tempfile.NamedTemporaryFile(mode="wb", dir=self.folder,
                                              suffix=".tmp", delete=False) as stream:
                 temporary = stream.name
-                np.savez(stream, schema_version=np.int64(1),
+                np.savez(stream, schema_version=np.int64(schema),
                          tic_start=np.int64(first), tic_end=np.int64(last),
                          cell_id=self._ids, side=self._side,
                          cell_area=self._cell_area, delta_t=self._delta_t,
